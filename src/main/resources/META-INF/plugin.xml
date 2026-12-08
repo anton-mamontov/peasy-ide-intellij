@@ -1,0 +1,11 @@
+<idea-plugin>
+    <id>io.github.antonmamontov.peasy</id>
+    <name>Peasy (P Language)</name>
+    <vendor>Anton Mamontov</vendor>
+    <description><![CDATA[
+    Support for <a href="https://p-org.github.io/P/">P</a>, the state machine language for modelling and checking
+    distributed systems. A port of Peasy, the P extension for VS Code.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+</idea-plugin>
