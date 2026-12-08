@@ -157,7 +157,10 @@ class PCompileSettingsEditor(project: Project) : SettingsEditor<PCompileRunConfi
             cell(projectFile).align(AlignX.FILL)
         }
         row("Mode:") {
-            cell(mode).comment("Passed to <code>p compile --mode</code>. Empty uses the compiler's default, bugfinding.")
+            cell(mode).comment(
+                "Passed to <code>p compile --mode</code>. Empty uses the compiler's default, bugfinding. " +
+                    "P 2.x compiles a Stately diagram with <code>stately</code>.",
+            )
         }
     }
 }

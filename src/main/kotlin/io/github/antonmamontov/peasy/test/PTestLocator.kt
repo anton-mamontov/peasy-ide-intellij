@@ -6,6 +6,7 @@ import com.intellij.execution.lineMarker.RunLineMarkerContributor
 import com.intellij.execution.testframework.sm.runner.SMTestLocator
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiElement
@@ -20,7 +21,8 @@ object PTestLocator : SMTestLocator {
     const val PROTOCOL = "p-test"
     private const val SEPARATOR = "::"
 
-    fun url(projectFile: String, testName: String): String = "$PROTOCOL://$projectFile$SEPARATOR$testName"
+    fun url(projectFile: String, testName: String): String =
+        "$PROTOCOL://${FileUtil.toSystemIndependentName(projectFile)}$SEPARATOR$testName"
 
     override fun getLocation(protocol: String, path: String, project: Project, scope: GlobalSearchScope): List<Location<*>> {
         if (protocol != PROTOCOL || SEPARATOR !in path) return emptyList()
