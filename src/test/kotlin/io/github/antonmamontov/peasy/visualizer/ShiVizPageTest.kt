@@ -24,6 +24,11 @@ class ShiVizPageTest {
     }
 
     @Test
+    fun `loads no script from the internet`() {
+        assertFalse(Regex("""<script[^>]*\ssrc="(https?:)?//""").containsMatchIn(page))
+    }
+
+    @Test
     fun `puts the traces in the page escaped`() {
         assertFalse(page.contains(ShiVizPage.TRACES_PLACEHOLDER))
         assertTrue(page.contains("&lt;b&gt;&amp;&lt;/b&gt;"))

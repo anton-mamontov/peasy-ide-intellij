@@ -1245,8 +1245,7 @@ svg#defs {
   font-size: 0.9rem;
 }
 .popup_error .message:before {
-  content: "\f057";
-  font-family: FontAwesome;
+  content: "\2297";
   position: relative;
   color: #fafafa;
   font-size: 3rem;
