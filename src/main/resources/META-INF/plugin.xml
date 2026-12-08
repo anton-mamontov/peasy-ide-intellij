@@ -5,7 +5,68 @@
     <description><![CDATA[
     Support for <a href="https://p-org.github.io/P/">P</a>, the state machine language for modelling and checking
     distributed systems. A port of Peasy, the P extension for VS Code.
+    <ul>
+      <li>Highlighting, comment toggling, brace matching and indentation for <code>.p</code> files</li>
+      <li>Live templates for machines, states, handlers, tests and statements</li>
+      <li>Run configurations that compile a <code>.pproj</code> project with <code>p compile</code>, with compiler
+          errors linked in the console and shown in the editor</li>
+      <li>Gutter icons that run a test case with <code>p check</code> and show the result in the test runner</li>
+      <li>A tool window that visualizes P checker error traces with ShiViz</li>
+    </ul>
+    Needs the P command line tool, installed as described in
+    <a href="https://p-org.github.io/P/getstarted/install/">P's installation guide</a>.
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <depends>com.intellij.modules.xml</depends>
+    <depends>intellij.testRunner.plugin</depends>
+    <depends>com.intellij.modules.jcef</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="P" implementationClass="io.github.antonmamontov.peasy.lang.PFileType" fieldName="INSTANCE"
+                  language="P" extensions="p"/>
+        <fileType name="XML" extensions="pproj"/>
+        <lang.parserDefinition language="P" implementationClass="io.github.antonmamontov.peasy.lang.PParserDefinition"/>
+        <lang.syntaxHighlighterFactory language="P"
+                                       implementationClass="io.github.antonmamontov.peasy.lang.PSyntaxHighlighterFactory"/>
+        <colorSettingsPage implementation="io.github.antonmamontov.peasy.lang.PColorSettingsPage"/>
+        <annotator language="P" implementationClass="io.github.antonmamontov.peasy.lang.PHighlightingAnnotator"/>
+        <lang.braceMatcher language="P" implementationClass="io.github.antonmamontov.peasy.lang.PBraceMatcher"/>
+        <lang.commenter language="P" implementationClass="io.github.antonmamontov.peasy.lang.PCommenter"/>
+        <lang.quoteHandler language="P" implementationClass="io.github.antonmamontov.peasy.lang.PQuoteHandler"/>
+        <lineIndentProvider implementation="io.github.antonmamontov.peasy.lang.PLineIndentProvider"/>
+        <defaultLiveTemplates file="/liveTemplates/P.xml"/>
+        <liveTemplateContext contextId="P" implementation="io.github.antonmamontov.peasy.lang.PTemplateContextType"/>
+
+        <configurationType implementation="io.github.antonmamontov.peasy.compile.PCompileConfigurationType"/>
+        <configurationType implementation="io.github.antonmamontov.peasy.test.PTestConfigurationType"/>
+        <runConfigurationProducer implementation="io.github.antonmamontov.peasy.compile.PCompileRunConfigurationProducer"/>
+        <runConfigurationProducer implementation="io.github.antonmamontov.peasy.test.PTestRunConfigurationProducer"/>
+        <runLineMarkerContributor language="P"
+                                  implementationClass="io.github.antonmamontov.peasy.test.PTestRunLineMarkerContributor"/>
+        <externalAnnotator language="P" implementationClass="io.github.antonmamontov.peasy.compile.PCompileErrorAnnotator"/>
+
+        <projectConfigurable parentId="language" id="io.github.antonmamontov.peasy.settings" displayName="P (Peasy)"
+                             instance="io.github.antonmamontov.peasy.settings.PSettingsConfigurable" nonDefaultProject="true"/>
+        <toolWindow id="P Visualizer" anchor="bottom" icon="/icons/p.svg" canCloseContents="false"
+                    factoryClass="io.github.antonmamontov.peasy.visualizer.PVisualizerToolWindowFactory"/>
+        <notificationGroup id="Peasy" displayType="BALLOON"/>
+    </extensions>
+
+    <projectListeners>
+        <listener class="io.github.antonmamontov.peasy.compile.PCompileOnSave"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </projectListeners>
+
+    <actions>
+        <action id="Peasy.OpenTrace" class="io.github.antonmamontov.peasy.visualizer.OpenTraceAction"
+                text="Open P Error Trace…" description="Visualize P checker error traces with ShiViz" icon="/icons/p.svg">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="Peasy.VisualizeTraceFile" class="io.github.antonmamontov.peasy.visualizer.VisualizeTraceFileAction"
+                text="Open in P Visualizer" description="Visualize the selected P checker error traces with ShiViz">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>
