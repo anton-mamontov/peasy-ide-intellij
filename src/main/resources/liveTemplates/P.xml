@@ -1,0 +1,168 @@
+<templateSet group="P">
+    <template name="machine" value="machine $NAME$ {&#10;    start state $STATE_NAME$ {&#10;        entry ($ENTRY_NAME$) {&#10;            $BODY$;&#10;        }&#10;    }&#10;}" description="P State Machine" toReformat="false" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue='"_name_"' alwaysStopAt="true"/>
+        <variable name="STATE_NAME" expression="" defaultValue='"_stateName_"' alwaysStopAt="true"/>
+        <variable name="ENTRY_NAME" expression="" defaultValue='"_entryName_"' alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue='"_body_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="entry" value="entry ($PARAMETERS$) {&#10;    $BODY$;&#10;}" description="Entry Function: Gets executed when a machine enters the current state" toReformat="false" toShortenFQNames="false">
+        <variable name="PARAMETERS" expression="" defaultValue='"_parameters_"' alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue='"_body_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="exit" value="exit ($PARAMETERS$)&#10;{&#10;    $BODY$;&#10;}" description="Exit Function: Gets executed when a machine exits the current state" toReformat="false" toShortenFQNames="false">
+        <variable name="PARAMETERS" expression="" defaultValue='"_parameters_"' alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue='"_body_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="ondo" value="on $EVENT$ do $FUNCTION$;" description="When the [event] happens, do the [action]." toReformat="false" toShortenFQNames="false">
+        <variable name="EVENT" expression="" defaultValue='"_event_"' alwaysStopAt="true"/>
+        <variable name="FUNCTION" expression='enum("_function_","_nonFunction_")' defaultValue="" alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="ongoto" value="on $EVENT$ goto $STATE_NAME$ with $FUNCTION$;" description="When the [event] happens, goto [a state] with [action]." toReformat="false" toShortenFQNames="false">
+        <variable name="EVENT" expression="" defaultValue='"_event_"' alwaysStopAt="true"/>
+        <variable name="STATE_NAME" expression="" defaultValue='"_stateName_"' alwaysStopAt="true"/>
+        <variable name="FUNCTION" expression='enum("_function_","_nonFunction_")' defaultValue="" alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="test" value="test $NAME$ [main=$MAIN_MACHINE$]:&#10;    assert $MONITOR_LIST$ in&#10;    $MODULE$" description="P Test Case run with 'p check' command" toReformat="false" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue='"_name_"' alwaysStopAt="true"/>
+        <variable name="MAIN_MACHINE" expression="" defaultValue='"_mainMachine_"' alwaysStopAt="true"/>
+        <variable name="MONITOR_LIST" expression="" defaultValue='"_monitorList_"' alwaysStopAt="true"/>
+        <variable name="MODULE" expression="" defaultValue='"_module_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="while" value="counter = 0;&#10;while (i &lt; $EXPRESSION$)&#10;{&#10;    $STATEMENT$;&#10;    counter = counter+1;&#10;}" description="While loop with default counter" toReformat="false" toShortenFQNames="false">
+        <variable name="EXPRESSION" expression="" defaultValue='"_expression_"' alwaysStopAt="true"/>
+        <variable name="STATEMENT" expression="" defaultValue='"_statement_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="foreach" value="foreach ($ELEMENT$ in $ARRAY$)&#10;{&#10;    $STATEMENT$;&#10;}" description="Foreach Loop iterates over elements in a set, collection, or map" toReformat="false" toShortenFQNames="false">
+        <variable name="ARRAY" expression="" defaultValue='"_array_"' alwaysStopAt="true"/>
+        <variable name="ELEMENT" expression="" defaultValue='"_element_"' alwaysStopAt="true"/>
+        <variable name="STATEMENT" expression="" defaultValue='"_statement_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="raise" value="raise $EVENT$, $PAYLOAD$;" description="Raise Statement: Terminates the evaluation of a function, raising [event] with [payload]." toReformat="false" toShortenFQNames="false">
+        <variable name="EVENT" expression="" defaultValue='"_event_"' alwaysStopAt="true"/>
+        <variable name="PAYLOAD" expression="" defaultValue='"_payload_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="send" value="send $TARGET_MACHINE$, $EVENT$, $PAYLOAD$;" description="Send Statement: Sends messages to other state machines" toReformat="false" toShortenFQNames="false">
+        <variable name="TARGET_MACHINE" expression="" defaultValue='"_targetMachine_"' alwaysStopAt="true"/>
+        <variable name="EVENT" expression="" defaultValue='"_event_"' alwaysStopAt="true"/>
+        <variable name="PAYLOAD" expression="" defaultValue='"_payload_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="assert" value="assert ($ASSERTION$, $MESSAGE$);" description="Assert Statement: Makes a local assertion. If the program violates the assertion, a counter example is generated by the P Checker." toReformat="false" toShortenFQNames="false">
+        <variable name="ASSERTION" expression="" defaultValue='"_assertion_"' alwaysStopAt="true"/>
+        <variable name="MESSAGE" expression="" defaultValue='"_message_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="asserte" value='assert ($ASSERTION$), "$ERROR_MESSAGE$";' description="Assert Statement: Makes a local assertion and also prints a message in the error trace." toReformat="false" toShortenFQNames="false">
+        <variable name="ASSERTION" expression="" defaultValue='"_assertion_"' alwaysStopAt="true"/>
+        <variable name="ERROR_MESSAGE" expression="" defaultValue='"_errorMessage_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="assertf" value='assert ($ASSERTION$), format("$ERROR_MESSAGE$");' description="Assert Statement: Makes a local assertion and also prints a formatted message in the error trace." toReformat="false" toShortenFQNames="false">
+        <variable name="ASSERTION" expression="" defaultValue='"_assertion_"' alwaysStopAt="true"/>
+        <variable name="ERROR_MESSAGE" expression="" defaultValue='"_errorMessage_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="print" value="print $MESSAGE$;" description="Print Statement: Writes or prints log message into error traces. " toReformat="false" toShortenFQNames="false">
+        <variable name="MESSAGE" expression="" defaultValue='"_message_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="printf" value="print format($MESSAGE$);" description="Print Statement: Writes or prints formatted log message into the error traces. " toReformat="false" toShortenFQNames="false">
+        <variable name="MESSAGE" expression="" defaultValue='"_message_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="if" value="if ($CONDITION$)&#10;{&#10;    $STATEMENT$;&#10;}" description="If statement: If the conditional is met, the statement is run." toReformat="false" toShortenFQNames="false">
+        <variable name="CONDITION" expression="" defaultValue='"_condition_"' alwaysStopAt="true"/>
+        <variable name="STATEMENT" expression="" defaultValue='"_statement_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="ifelse" value="if ($CONDITION$)&#10;{&#10;    $STATEMENT$;&#10;}&#10;else&#10;{&#10;    $STATEMENT2$;&#10;}" description="If-Else statement: If the conditional is met, the statement is run. If it isn't met, the else statement is run." toReformat="false" toShortenFQNames="false">
+        <variable name="CONDITION" expression="" defaultValue='"_condition_"' alwaysStopAt="true"/>
+        <variable name="STATEMENT" expression="" defaultValue='"_statement_"' alwaysStopAt="true"/>
+        <variable name="STATEMENT2" expression="" defaultValue='"_statement_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="new" value="new $INSTANCE$($CONSTRUCTOR_PARAMETERS$);" description="Creates a dynamic instance of the object and passes the constructor parameters in." toReformat="false" toShortenFQNames="false">
+        <variable name="INSTANCE" expression="" defaultValue='"_instance_"' alwaysStopAt="true"/>
+        <variable name="CONSTRUCTOR_PARAMETERS" expression="" defaultValue='"_constructorParameters_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="announce" value="announce $EVENT$, $PAYLOAD$;" description="Announce Statement: Announces if an event has occured to specification monitors during system execution." toReformat="false" toShortenFQNames="false">
+        <variable name="EVENT" expression="" defaultValue='"_event_"' alwaysStopAt="true"/>
+        <variable name="PAYLOAD" expression="" defaultValue='"_payload_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="goto" value="goto $STATE$;" description="Goto Statement: Terminates the execution of the current function and enters the target state." toReformat="false" toShortenFQNames="false">
+        <variable name="STATE" expression="" defaultValue='"_state_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="gotop" value="goto $STATE$, $PAYLOAD$;" description="Goto Statement: Terminates the execution of the current function and enters the target state with the input parameters." toReformat="false" toShortenFQNames="false">
+        <variable name="STATE" expression="" defaultValue='"_state_"' alwaysStopAt="true"/>
+        <variable name="PAYLOAD" expression="" defaultValue='"_payload_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="receive" value="receive { &#10;    case $EVENT$: {$CASE_HANDLER$}&#10;}" description="Receive Statement: Blocks await/receive for a set of events inside a function." toReformat="false" toShortenFQNames="false">
+        <variable name="EVENT" expression="" defaultValue='"_event_"' alwaysStopAt="true"/>
+        <variable name="CASE_HANDLER" expression="" defaultValue='"_caseHandler_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+    <template name="var" value="var $NAME$: $TYPE$;" description="This is a variable declaration." toReformat="false" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue='"_name_"' alwaysStopAt="true"/>
+        <variable name="TYPE" expression="" defaultValue='"_type_"' alwaysStopAt="true"/>
+        <context>
+            <option name="P" value="true"/>
+        </context>
+    </template>
+</templateSet>
