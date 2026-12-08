@@ -41,6 +41,8 @@ and extra arguments that `p check` gets.
 - Peasy has no navigation. It comes from the
   [`p-code-navigation`](https://github.com/anton-mamontov/peasy-ide-vscode/tree/p-code-navigation) branch of a Peasy
   fork.
+- The trace visualizer loads no script from the internet. Peasy's ShiViz page loads crypto-js and a Font Awesome kit
+  from CDNs. Nothing uses crypto-js, and Font Awesome drew only the error popup's icon, which is now a plain ⊗.
 
 ## Building
 
