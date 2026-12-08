@@ -1,0 +1,62 @@
+# Peasy for IntelliJ
+
+IntelliJ support for [P](https://p-org.github.io/P/), the state machine language for modelling and checking
+distributed systems. It ports [Peasy](https://github.com/p-org/peasy-ide-vscode), the P extension for VS Code, to
+IntelliJ-based IDEs.
+
+## Features
+
+- **Editing `.p` files**: highlighting for keywords, types, machines, states, events and functions, with colors set in
+  *Settings | Editor | Color Scheme | P*. Comment toggling, brace and quote pairing, and indentation on Enter.
+- **Live templates** for machines, states, handlers, tests and statements, the same set as Peasy's snippets. Type an
+  abbreviation such as `machine`, `ondo` or `test` and press Tab.
+- **Compiling**: a *P Compile* run configuration runs `p compile` on a `.pproj` project. Compiler errors are links in
+  the console and errors in the editor. Right-click a `.p` file, a `.pproj` file or a folder and choose *Run* to make
+  one. Saving a `.p` file compiles its project in the background, which can be turned off in the settings.
+- **Testing**: each `test` declaration gets a gutter icon that runs it with `p check`. Results appear in the test
+  runner, which links back to the test, and a failed test shows the checker's error. A *P Test* run configuration
+  runs one or more test cases; running a whole test file runs every test in it.
+- **Trace visualizer**: the *P Visualizer* tool window shows the `.trace.json` error traces that `p check` writes to
+  `PCheckerOutput` with ShiViz. Open them from *Tools | Open P Error Trace…*, the tool window's toolbar, or by
+  right-clicking the trace files and choosing *Open in P Visualizer*.
+
+Settings live in *Settings | Languages & Frameworks | P (Peasy)*: the path to `p`, compile on save, and the schedules
+and extra arguments that `p check` gets.
+
+## Requirements
+
+- An IntelliJ-based IDE, build 262 (2026.2) or later.
+- The P command line tool, installed as described in
+  [P's installation guide](https://p-org.github.io/P/getstarted/install/). The plugin finds `p` on `PATH` or in
+  `~/.dotnet/tools`; set its path in the settings if it is elsewhere.
+
+## Differences from Peasy
+
+- P 3.1 removed the `stately` compile mode, so there is no Stately command. The compile run configuration has a
+  *Mode* field that passes `--mode` to `p compile` for the modes the installed P supports.
+- Navigation (go to definition, find usages, outline) is not ported yet.
+
+## Building
+
+The build needs JDK 25; Gradle downloads one when none is installed.
+
+```bash
+./gradlew buildPlugin
+```
+
+The plugin lands in `build/distributions`. Install it with *Settings | Plugins | Install Plugin from Disk…*.
+
+To build and test against an installed IDE instead of downloading one, point Gradle at it:
+
+```bash
+./gradlew check buildPlugin -PplatformLocalPath="$HOME/Applications/IntelliJ IDEA.app"
+```
+
+`./gradlew runIde` starts a sandbox IDE with the plugin installed. One integration test drives the real `p` on
+the ClientServer example; it skips itself where `p` is not installed.
+
+## Credits
+
+The live templates, the ClientServer test project and the trace visualizer come from
+[Peasy](https://github.com/p-org/peasy-ide-vscode), MIT licensed. The visualizer is built on
+[ShiViz](https://github.com/DistributedClocks/shiviz) and bundles jQuery and d3, all as Peasy ships them.
