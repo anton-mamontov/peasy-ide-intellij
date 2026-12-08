@@ -7,8 +7,9 @@
     distributed systems. A port of Peasy, the P extension for VS Code.
     <ul>
       <li>Highlighting, comment toggling, brace matching and indentation for <code>.p</code> files</li>
-      <li>A structure view of each <code>.p</code> file</li>
       <li>Live templates for machines, states, handlers, tests and statements</li>
+      <li>Go to declaration, find usages, quick documentation, the structure view and Go to Symbol across a project's
+          files and the projects its <code>.pproj</code> includes</li>
       <li>Run configurations that compile a <code>.pproj</code> project with <code>p compile</code>, with compiler
           errors linked in the console and shown in the editor</li>
       <li>Gutter icons that run a test case with <code>p check</code> and show the result in the test runner</li>
@@ -40,8 +41,14 @@
         <defaultLiveTemplates file="/liveTemplates/P.xml"/>
         <liveTemplateContext contextId="P" implementation="io.github.antonmamontov.peasy.lang.PTemplateContextType"/>
 
+        <lang.findUsagesProvider language="P"
+                                 implementationClass="io.github.antonmamontov.peasy.navigation.ide.PFindUsagesProvider"/>
         <lang.psiStructureViewFactory language="P"
                                       implementationClass="io.github.antonmamontov.peasy.navigation.ide.PStructureViewFactory"/>
+        <lang.documentationProvider language="P"
+                                    implementationClass="io.github.antonmamontov.peasy.navigation.ide.PDocumentationProvider"/>
+        <gotoSymbolContributor implementation="io.github.antonmamontov.peasy.navigation.ide.PGotoSymbolContributor"/>
+        <vetoRenameCondition implementation="io.github.antonmamontov.peasy.navigation.ide.PRenameVeto"/>
 
         <configurationType implementation="io.github.antonmamontov.peasy.compile.PCompileConfigurationType"/>
         <configurationType implementation="io.github.antonmamontov.peasy.test.PTestConfigurationType"/>

@@ -11,7 +11,7 @@ import com.intellij.psi.util.elementType
 
 class PHighlightingAnnotator : Annotator, DumbAware {
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
-        if (element.elementType != PTokenTypes.IDENTIFIER) return
+        if (element.elementType !in PTokenTypes.NAMES) return
         val color = colorOf(element) ?: return
         holder.newSilentAnnotation(HighlightSeverity.INFORMATION).textAttributes(color).create()
     }

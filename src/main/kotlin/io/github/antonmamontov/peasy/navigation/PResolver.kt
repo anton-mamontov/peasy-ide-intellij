@@ -81,9 +81,6 @@ class PResolver(private val workspace: PWorkspace) {
         return targets
     }
 
-    private fun isFileLocal(declaration: Declaration): Boolean =
-        declaration.kind in FILE_LOCAL_KINDS || declaration.container?.kind in CONTAINER_KINDS
-
     private fun index(file: FileModel): ProjectIndex = workspace.index(file.path)
 
     private fun globals(file: FileModel, name: String): List<Declaration> =
@@ -377,13 +374,17 @@ class PResolver(private val workspace: PWorkspace) {
 
     private companion object {
         const val MAX_DEPTH = 24
-        val CONTAINER_KINDS = setOf(MACHINE, SPEC)
-        val FILE_LOCAL_KINDS = setOf(LOCAL, PARAMETER, STATE)
         val SYMBOL_KINDS = setOf(
             MACHINE, SPEC, EVENT, TYPE, ENUM, ENUM_VALUE, FUNCTION, PARAM, TEST, STATE, VARIABLE, MODULE, INTERFACE, EVENTSET,
         )
     }
 }
+
+private val CONTAINER_KINDS = setOf(MACHINE, SPEC)
+private val FILE_LOCAL_KINDS = setOf(LOCAL, PARAMETER, STATE)
+
+fun isFileLocal(declaration: Declaration): Boolean =
+    declaration.kind in FILE_LOCAL_KINDS || declaration.container?.kind in CONTAINER_KINDS
 
 fun declarationTarget(declaration: Declaration): Target {
     val token = declaration.file.source.tokens[declaration.token]

@@ -12,6 +12,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.tree.IFileElementType
 import com.intellij.psi.tree.TokenSet
+import io.github.antonmamontov.peasy.navigation.ide.declarationNameOffsets
 
 class PFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, PLanguage) {
     override fun getFileType(): FileType = PFileType
@@ -23,8 +24,14 @@ class PParserDefinition : ParserDefinition {
     override fun createLexer(project: Project?): Lexer = PLexer()
 
     override fun createParser(project: Project?): PsiParser = PsiParser { root, builder ->
+        val declarationNames = declarationNameOffsets(builder.originalText)
         val file = builder.mark()
-        while (!builder.eof()) builder.advanceLexer()
+        while (!builder.eof()) {
+            if (builder.tokenType == PTokenTypes.IDENTIFIER && builder.currentOffset in declarationNames) {
+                builder.remapCurrentToken(PTokenTypes.DECLARATION_NAME)
+            }
+            builder.advanceLexer()
+        }
         file.done(root)
         builder.treeBuilt
     }

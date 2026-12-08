@@ -1,13 +1,23 @@
 package io.github.antonmamontov.peasy.lang
 
+import com.intellij.lang.ASTNode
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.IFileElementType
+import com.intellij.psi.tree.ILeafElementType
 import com.intellij.psi.tree.TokenSet
+import io.github.antonmamontov.peasy.navigation.ide.PDeclarationLeaf
+import io.github.antonmamontov.peasy.navigation.ide.PReferenceLeaf
 
-class PTokenType(debugName: String) : IElementType(debugName, PLanguage)
+open class PTokenType(debugName: String) : IElementType(debugName, PLanguage)
+
+class PNameTokenType(debugName: String, private val leaf: (IElementType, CharSequence) -> ASTNode) :
+    PTokenType(debugName), ILeafElementType {
+    override fun createLeafNode(leafText: CharSequence): ASTNode = leaf(this, leafText)
+}
 
 object PTokenTypes {
-    val IDENTIFIER = PTokenType("IDENTIFIER")
+    val IDENTIFIER = PNameTokenType("IDENTIFIER", ::PReferenceLeaf)
+    val DECLARATION_NAME = PNameTokenType("DECLARATION_NAME", ::PDeclarationLeaf)
     val KEYWORD = PTokenType("KEYWORD")
     val PRIMITIVE_TYPE = PTokenType("PRIMITIVE_TYPE")
     val NUMBER = PTokenType("NUMBER")
@@ -29,6 +39,7 @@ object PTokenTypes {
 
     val COMMENTS: TokenSet = TokenSet.create(LINE_COMMENT, BLOCK_COMMENT)
     val STRINGS: TokenSet = TokenSet.create(STRING)
+    val NAMES: TokenSet = TokenSet.create(IDENTIFIER, DECLARATION_NAME)
 }
 
 object PKeywords {
