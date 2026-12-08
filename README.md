@@ -8,8 +8,10 @@ IntelliJ-based IDEs.
 
 - **Editing `.p` files**: highlighting for keywords, types, machines, states, events and functions, with colors set in
   *Settings | Editor | Color Scheme | P*. Comment toggling, brace and quote pairing, and indentation on Enter.
-- **Structure view** of a `.p` file: its machines, specs and enums with their members, and its types and events with
-  their tuple fields. It follows the caret.
+- **Navigation**: go to declaration (Cmd+click or Ctrl+click), find usages, quick documentation, the structure view
+  and *Navigate | Symbol* for machines, states, events, types, functions, variables and the rest. Names resolve by
+  P's scoping rules across the files of a `.pproj` project, the inputs it lists and the projects it includes. Going
+  to a test case's declaration opens the scenario it runs. Renaming isn't supported yet.
 - **Live templates** for machines, states, handlers, tests and statements, the same set as Peasy's snippets. Type an
   abbreviation such as `machine`, `ondo` or `test` and press Tab.
 - **Compiling**: a *P Compile* run configuration runs `p compile` on a `.pproj` project. Compiler errors are links in
@@ -36,7 +38,9 @@ and extra arguments that `p check` gets.
 
 - P 3.1 removed the `stately` compile mode, so there is no Stately command. The compile run configuration has a
   *Mode* field that passes `--mode` to `p compile` for the modes the installed P supports.
-- Navigation (go to definition, find usages) is not ported yet.
+- Peasy has no navigation. It comes from the
+  [`p-code-navigation`](https://github.com/anton-mamontov/peasy-ide-vscode/tree/p-code-navigation) branch of a Peasy
+  fork.
 
 ## Building
 
