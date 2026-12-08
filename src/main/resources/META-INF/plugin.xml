@@ -7,6 +7,7 @@
     distributed systems. A port of Peasy, the P extension for VS Code.
     <ul>
       <li>Highlighting, comment toggling, brace matching and indentation for <code>.p</code> files</li>
+      <li>A structure view of each <code>.p</code> file</li>
       <li>Live templates for machines, states, handlers, tests and statements</li>
       <li>Run configurations that compile a <code>.pproj</code> project with <code>p compile</code>, with compiler
           errors linked in the console and shown in the editor</li>
@@ -38,6 +39,9 @@
         <lineIndentProvider implementation="io.github.antonmamontov.peasy.lang.PLineIndentProvider"/>
         <defaultLiveTemplates file="/liveTemplates/P.xml"/>
         <liveTemplateContext contextId="P" implementation="io.github.antonmamontov.peasy.lang.PTemplateContextType"/>
+
+        <lang.psiStructureViewFactory language="P"
+                                      implementationClass="io.github.antonmamontov.peasy.navigation.ide.PStructureViewFactory"/>
 
         <configurationType implementation="io.github.antonmamontov.peasy.compile.PCompileConfigurationType"/>
         <configurationType implementation="io.github.antonmamontov.peasy.test.PTestConfigurationType"/>

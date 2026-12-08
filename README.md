@@ -8,6 +8,8 @@ IntelliJ-based IDEs.
 
 - **Editing `.p` files**: highlighting for keywords, types, machines, states, events and functions, with colors set in
   *Settings | Editor | Color Scheme | P*. Comment toggling, brace and quote pairing, and indentation on Enter.
+- **Structure view** of a `.p` file: its machines, specs and enums with their members, and its types and events with
+  their tuple fields. It follows the caret.
 - **Live templates** for machines, states, handlers, tests and statements, the same set as Peasy's snippets. Type an
   abbreviation such as `machine`, `ondo` or `test` and press Tab.
 - **Compiling**: a *P Compile* run configuration runs `p compile` on a `.pproj` project. Compiler errors are links in
@@ -34,7 +36,7 @@ and extra arguments that `p check` gets.
 
 - P 3.1 removed the `stately` compile mode, so there is no Stately command. The compile run configuration has a
   *Mode* field that passes `--mode` to `p compile` for the modes the installed P supports.
-- Navigation (go to definition, find usages, outline) is not ported yet.
+- Navigation (go to definition, find usages) is not ported yet.
 
 ## Building
 
