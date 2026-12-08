@@ -6,6 +6,37 @@ import org.junit.Test
 
 class PParserTest {
     @Test
+    fun `records types, tuple fields, scopes and test bindings`() {
+        val text = """
+            |type Key = (ownerId: int, tags: seq[string]);
+            |machine M {
+            |  var byId: map[int, Key];
+            |  fun f(a: int, b: (x: int, y: (bool, Key))): int {
+            |    var c: Key;
+            |    return a;
+            |  }
+            |}
+            |test param (id in [1, -2], other in [3]) T [main = M]: assert S in { M };
+            |""".trimMargin()
+        val file = parseFile("/project/A.p", text)
+        val (key, machine, test) = file.globals
+        val (byId, function) = machine.members
+        assertEquals("type Key (ownerId: int, tags: seq[string])", "${key.kind.label} ${key.name} ${typeOf(key)}")
+        assertEquals("variable byId map[int, Key]", "${byId.kind.label} ${byId.name} ${typeOf(byId)}")
+        assertEquals(
+            listOf("parameter a int", "parameter b (x: int, y: (bool, Key))"),
+            function.members.map { "${it.kind.label} ${it.name} ${typeOf(it)}" },
+        )
+        assertEquals(
+            listOf("parameter a", "parameter b", "local c"),
+            file.scopes.single { it.owner === function }.declarations.map { "${it.kind.label} ${it.name}" },
+        )
+        assertEquals(listOf(listOf("ownerId", "tags"), listOf("x", "y")), file.tuples.map { tuple -> tuple.fields.map { it.name } })
+        assertEquals(listOf("ownerId", "tags", "x", "y"), file.fields.map { it.name })
+        assertEquals(TestInfo("M", listOf(TestBinding("id", listOf(1.0, -2.0)), TestBinding("other", listOf(3.0)))), test.test)
+    }
+
+    @Test
     fun `keeps later declarations when a body or statement is left unfinished`() {
         fun outline(text: String): List<String> =
             parseFile("/project/Broken.p", text).globals.map { declaration ->
@@ -30,5 +61,15 @@ class PParserTest {
             val token = file.source.tokens[declaration.token]
             assertTrue(declaration.name, declaration.start <= token.start && token.end <= declaration.end)
         }
+    }
+
+    private fun typeOf(declaration: Declaration): String = typeText(declaration.type)
+
+    private fun typeText(type: TypeNode?): String = when (type) {
+        null -> "none"
+        is TypeNode.Name -> type.name
+        is TypeNode.Tuple -> type.fields.joinToString(", ", "(", ")") { "${it.name}: ${typeOf(it)}" }
+        is TypeNode.UnnamedTuple -> type.elements.joinToString(", ", "(", ")", transform = ::typeText)
+        is TypeNode.Collection -> type.elements.joinToString(", ", "${type.collection}[", "]", transform = ::typeText)
     }
 }
