@@ -39,6 +39,7 @@ import io.github.antonmamontov.peasy.navigation.parseFile
 import io.github.antonmamontov.peasy.rules.Rule
 import io.github.antonmamontov.peasy.rules.diffRules
 import io.github.antonmamontov.peasy.rules.extractRules
+import io.github.antonmamontov.peasy.scenarios.extractScenarios
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -51,10 +52,14 @@ import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
 import javax.swing.JPanel
 import javax.swing.JTree
+import javax.swing.event.TreeExpansionEvent
+import javax.swing.event.TreeExpansionListener
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
+import javax.swing.tree.TreePath
 
 enum class PRulesMode(val title: String) {
+    SCENARIOS("Scenarios"),
     BASELINE("Baseline"),
     DIFF("Diff against main"),
 }
@@ -64,12 +69,18 @@ class PRulesView(val nodes: List<RuleTreeNode>, val summary: String, val emptyTe
 @Service(Service.Level.PROJECT)
 class PRulesService(private val project: Project, val scope: CoroutineScope) {
     suspend fun view(mode: PRulesMode): PRulesView = when (mode) {
+        PRulesMode.SCENARIOS -> scenarios()
         PRulesMode.BASELINE -> baseline()
         PRulesMode.DIFF -> try {
             againstMain()
         } catch (e: PRulesGitException) {
             PRulesView(emptyList(), "", e.message.orEmpty())
         }
+    }
+
+    private suspend fun scenarios(): PRulesView {
+        val scenarios = smartReadAction(project) { extractScenarios(PNavigation.getInstance(project).fileModels()) }
+        return PRulesView(PRulesTree.scenarios(scenarios), "", "No test in the project's .p files names a main machine")
     }
 
     private suspend fun baseline(): PRulesView {
@@ -111,6 +122,7 @@ class PRulesPanel(private val project: Project, private val mode: PRulesMode) : 
                 if (event.keyCode == KeyEvent.VK_ENTER && openSelected()) event.consume()
             }
         })
+        if (mode == PRulesMode.SCENARIOS) tree.addTreeExpansionListener(ScenarioOpener(tree))
         summary.border = JBUI.Borders.empty(4, 8)
         summary.foreground = JBColor.GRAY
         val expander = DefaultTreeExpander(tree)
@@ -151,7 +163,11 @@ class PRulesPanel(private val project: Project, private val mode: PRulesMode) : 
         (tree.model as DefaultTreeModel).setRoot(root)
         tree.emptyText.text = view.emptyText
         summary.text = view.summary
-        if (mode == PRulesMode.DIFF) TreeUtil.expandAll(tree) else TreeUtil.expand(tree, 2)
+        when (mode) {
+            PRulesMode.SCENARIOS -> Unit
+            PRulesMode.BASELINE -> TreeUtil.expand(tree, 2)
+            PRulesMode.DIFF -> TreeUtil.expandAll(tree)
+        }
     }
 
     private fun treeNode(node: RuleTreeNode): DefaultMutableTreeNode =
@@ -159,9 +175,9 @@ class PRulesPanel(private val project: Project, private val mode: PRulesMode) : 
 
     private fun openSelected(): Boolean {
         val node = (tree.lastSelectedPathComponent as? DefaultMutableTreeNode)?.userObject as? RuleTreeNode ?: return false
-        val rule = node.target ?: return false
-        val file = LocalFileSystem.getInstance().findFileByPath(rule.path) ?: return false
-        OpenFileDescriptor(project, file, rule.offset).navigate(true)
+        val target = node.target ?: return false
+        val file = LocalFileSystem.getInstance().findFileByPath(target.path) ?: return false
+        OpenFileDescriptor(project, file, target.offset).navigate(true)
         return true
     }
 
@@ -175,6 +191,19 @@ class PRulesPanel(private val project: Project, private val mode: PRulesMode) : 
 
         override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
     }
+}
+
+private class ScenarioOpener(private val tree: JTree) : TreeExpansionListener {
+    override fun treeExpanded(event: TreeExpansionEvent) {
+        if (event.path.pathCount != 2) return
+        val scenario = event.path.lastPathComponent as? DefaultMutableTreeNode ?: return
+        scenario.depthFirstEnumeration().asSequence()
+            .filterIsInstance<DefaultMutableTreeNode>()
+            .filter { it !== scenario && !it.isLeaf }
+            .forEach { tree.expandPath(TreePath(it.path)) }
+    }
+
+    override fun treeCollapsed(event: TreeExpansionEvent) = Unit
 }
 
 private class PRulesRenderer : ColoredTreeCellRenderer() {
