@@ -11,7 +11,8 @@ IntelliJ-based IDEs.
 - **Navigation**: go to declaration (Cmd+click or Ctrl+click), find usages, quick documentation, the structure view
   and *Navigate | Symbol* for machines, states, events, types, functions, variables and the rest. Names resolve by
   P's scoping rules across the files of a `.pproj` project, the inputs it lists and the projects it includes. Going
-  to a test case's declaration opens the scenario it runs. Renaming isn't supported yet.
+  to a test case's declaration opens the scenario it runs, down to the branch its number, bool or enum parameters
+  take. Renaming isn't supported yet.
 - **Live templates** for machines, states, handlers, tests and statements, the same set as Peasy's snippets. Type an
   abbreviation such as `machine`, `ondo` or `test` and press Tab.
 - **Compiling**: a *P Compile* run configuration runs `p compile` on a `.pproj` project. Compiler errors are links in
@@ -25,7 +26,14 @@ IntelliJ-based IDEs.
   right-clicking the trace files and choosing *Open in P Visualizer*.
 
 - **Rules**: the *P Rules* tool window lists the rules a P model states: the message of each `assert` in a machine,
-  spec or function, grouped as monitors, machines, scenarios and functions. *Baseline* shows them all. *Diff against
+  spec or function. *Scenarios* tells each `test` as its main machine runs it: the setup under *Given*, then the
+  messages it sends and expects, the steps it takes and its checks, in order, and last the specs that watch it.
+  Where the cases of a `test param` differ, a *when* branch shows each side; a branch every case takes is shown as
+  plain steps. The words come from the code: `config.batches[1].holdAmount = 6` reads as "batch 1 hold amount: 6",
+  a call names its literal arguments after the function's parameters, `assert id == 1` reads as "check: id is 1",
+  and `if (left > 0) { assert false; }` as "never: left is more than 0". Lines that only read state, such as
+  `x = readStock(...)`, are left out.
+  *Baseline* shows every rule, grouped as monitors, machines, scenarios and functions. *Diff against
   main* compares them with the merge-base of `HEAD` and `origin/main` (or `main`): rules added, removed, moved, or
   checking something else, and reworded rules with their old and new words marked. A rule whose function, state,
   machine or file was renamed or moved is paired with its old version, and rules reworded the same way, such as

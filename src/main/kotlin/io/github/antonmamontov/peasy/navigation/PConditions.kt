@@ -1,7 +1,7 @@
 package io.github.antonmamontov.peasy.navigation
 
-fun evaluateCondition(tokens: List<Token>, from: Int, to: Int, name: String, value: Double): Boolean? =
-    ConditionEvaluator(tokens, from, to, name, value).evaluate()
+fun evaluateCondition(tokens: List<Token>, from: Int, to: Int, values: Map<String, TestValue>): Boolean? =
+    ConditionEvaluator(tokens, from, to, values).evaluate()
 
 private class Unsupported : RuntimeException() {
     override fun fillInStackTrace(): Throwable = this
@@ -13,8 +13,7 @@ private class ConditionEvaluator(
     private val tokens: List<Token>,
     from: Int,
     private val to: Int,
-    private val name: String,
-    private val value: Double,
+    private val values: Map<String, TestValue>,
 ) {
     private var position = from
     private var referenced = false
@@ -74,28 +73,33 @@ private class ConditionEvaluator(
             return result
         }
         val left = operand()
-        val comparison = comparison()
+        val comparison = comparison() ?: return (left as? TestValue.Bool)?.value ?: throw Unsupported()
         val right = operand()
         return compare(left, comparison, right)
     }
 
-    private fun operand(): Double {
+    private fun operand(): TestValue {
         val negative = peek() == "-"
         if (negative) position += 1
         val token = if (position < to) tokens[position] else null
         if (token?.kind == TokenKind.NUMBER) {
             position += 1
-            return (if (negative) -1 else 1) * token.text.toDouble()
+            return TestValue.Number((if (negative) -1 else 1) * token.text.toDouble())
         }
-        if (!negative && token?.kind == TokenKind.IDENTIFIER && token.text == name) {
-            position += 1
+        if (negative || token?.kind != TokenKind.IDENTIFIER) throw Unsupported()
+        position += 1
+        values[token.text]?.let {
             referenced = true
-            return value
+            return it
         }
-        throw Unsupported()
+        return when {
+            token.text == "true" || token.text == "false" -> TestValue.Bool(token.text == "true")
+            token.text.first().isUpperCase() -> TestValue.Name(token.text)
+            else -> throw Unsupported()
+        }
     }
 
-    private fun comparison(): Comparison {
+    private fun comparison(): Comparison? {
         val first = peek()
         val second = peek(1)
         if ((first == "=" || first == "!") && second == "=") {
@@ -112,15 +116,17 @@ private class ConditionEvaluator(
                 else -> Comparison.GREATER
             }
         }
-        throw Unsupported()
+        return null
     }
 
-    private fun compare(left: Double, comparison: Comparison, right: Double): Boolean = when (comparison) {
+    private fun compare(left: TestValue, comparison: Comparison, right: TestValue): Boolean = when (comparison) {
         Comparison.EQUAL -> left == right
         Comparison.NOT_EQUAL -> left != right
-        Comparison.LESS -> left < right
-        Comparison.LESS_OR_EQUAL -> left <= right
-        Comparison.GREATER -> left > right
-        Comparison.GREATER_OR_EQUAL -> left >= right
+        Comparison.LESS -> numberOf(left) < numberOf(right)
+        Comparison.LESS_OR_EQUAL -> numberOf(left) <= numberOf(right)
+        Comparison.GREATER -> numberOf(left) > numberOf(right)
+        Comparison.GREATER_OR_EQUAL -> numberOf(left) >= numberOf(right)
     }
+
+    private fun numberOf(value: TestValue): Double = (value as? TestValue.Number)?.value ?: throw Unsupported()
 }
