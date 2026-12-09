@@ -6,15 +6,19 @@ import io.github.antonmamontov.peasy.rules.RuleChangeKind
 import io.github.antonmamontov.peasy.rules.RuleGroup
 import io.github.antonmamontov.peasy.rules.RulesDiff
 import io.github.antonmamontov.peasy.rules.WordChange
+import io.github.antonmamontov.peasy.scenarios.Scenario
+import io.github.antonmamontov.peasy.scenarios.ScenarioLine
 
 enum class RuleTextStyle { PLAIN, ADDED, REMOVED }
 
 data class RuleText(val text: String, val style: RuleTextStyle)
 
+data class SourceTarget(val path: String, val offset: Int)
+
 class RuleTreeNode(
     val texts: List<RuleText>,
     val location: String,
-    val target: Rule?,
+    val target: SourceTarget?,
     val children: List<RuleTreeNode> = emptyList(),
 )
 
@@ -39,6 +43,8 @@ object PRulesTree {
         )
     }
 
+    fun scenarios(scenarios: List<Scenario>): List<RuleTreeNode> = scenarios.map(::scenarioNode)
+
     fun summary(ref: String, revision: String, diff: RulesDiff): String =
         "Against $ref at ${revision.take(SHORT_REVISION)}: ${diff.changed.size} changed, ${diff.added.size} added, " +
             "${diff.removed.size} removed, ${diff.unchanged.size} unchanged"
@@ -54,15 +60,33 @@ object PRulesTree {
         val place = if (RuleChangeKind.MOVED in change.kinds) "${change.before.place.label} → ${change.after.place.label}"
         else change.after.place.label
         val checked = if (RuleChangeKind.RECHECKED in change.kinds && change.rewording != null) " · check changed" else ""
-        return RuleTreeNode(texts, place + checked, change.after)
+        return RuleTreeNode(texts, place + checked, change.after.source())
     }
 
     private fun isRechecked(change: ChangedRule): Boolean = RuleChangeKind.RECHECKED in change.kinds
 
-    private fun ruleNode(rule: Rule): RuleTreeNode = RuleTreeNode(listOf(RuleText(rule.text, RuleTextStyle.PLAIN)), rule.place.member?.label.orEmpty(), rule)
+    private fun ruleNode(rule: Rule): RuleTreeNode =
+        RuleTreeNode(listOf(RuleText(rule.text, RuleTextStyle.PLAIN)), rule.place.member?.label.orEmpty(), rule.source())
 
     private fun node(rule: Rule, style: RuleTextStyle, target: Rule?): RuleTreeNode =
-        RuleTreeNode(listOf(RuleText(rule.text, style)), rule.place.label, target)
+        RuleTreeNode(listOf(RuleText(rule.text, style)), rule.place.label, target?.source())
+
+    private fun Rule.source(): SourceTarget = SourceTarget(path, offset)
+
+    private fun scenarioNode(scenario: Scenario): RuleTreeNode {
+        val children = buildList {
+            if (scenario.given.isNotEmpty()) add(plain("Given", null, scenario.given.map(::lineNode)))
+            addAll(scenario.steps.map(::lineNode))
+            if (scenario.specs.isNotEmpty()) add(plain("Specs: ${scenario.specs.joinToString(", ")}", null))
+        }
+        return plain(scenario.name, SourceTarget(scenario.path, scenario.offset), children)
+    }
+
+    private fun lineNode(line: ScenarioLine): RuleTreeNode =
+        plain(line.text, SourceTarget(line.path, line.offset), line.children.map(::lineNode))
+
+    private fun plain(text: String, target: SourceTarget?, children: List<RuleTreeNode> = emptyList()): RuleTreeNode =
+        RuleTreeNode(listOf(RuleText(text, RuleTextStyle.PLAIN)), "", target, children)
 
     private fun section(title: String, count: Int, children: List<RuleTreeNode>): RuleTreeNode? =
         if (children.isEmpty()) null else heading(title, count, children)

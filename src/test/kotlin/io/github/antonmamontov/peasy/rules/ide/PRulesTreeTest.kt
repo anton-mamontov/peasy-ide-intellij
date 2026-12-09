@@ -4,6 +4,7 @@ import io.github.antonmamontov.peasy.navigation.parseFile
 import io.github.antonmamontov.peasy.rules.Rule
 import io.github.antonmamontov.peasy.rules.diffRules
 import io.github.antonmamontov.peasy.rules.extractRules
+import io.github.antonmamontov.peasy.scenarios.extractScenarios
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -90,6 +91,46 @@ class PRulesTreeTest {
             outline(PRulesTree.diff(diff)),
         )
         assertEquals("Against origin/main at 0123456: 5 changed, 1 added, 1 removed, 0 unchanged", PRulesTree.summary("origin/main", "0123456789", diff))
+    }
+
+    @Test
+    fun `shows each scenario with its setup, its steps and the specs that watch it`() {
+        val text = """
+            |event ePack: int;
+            |fun startPacker(count: int): machine { return new Packer(); }
+            |machine Packer { start state Ready { } }
+            |param fragile: bool;
+            |machine PackScenario {
+            |  start state Run {
+            |    entry {
+            |      var packer: machine;
+            |      packer = startPacker(2);
+            |      send packer, ePack, 1;
+            |      if (fragile) { assert true, "A fragile parcel is wrapped."; }
+            |      assert 1 > 0, "The parcel is packed.";
+            |    }
+            |  }
+            |}
+            |spec Parcels observes ePack { start state Watching { } }
+            |test param (fragile in [true, false]) Pack [main = PackScenario]: assert Parcels in { PackScenario, Packer };
+            |""".trimMargin()
+
+        val nodes = PRulesTree.scenarios(extractScenarios(listOf(parseFile("/project/Pack.p", text))))
+
+        assertEquals(
+            """
+            |Pack
+            |  Given
+            |    start packer: count 2
+            |  send Pack to packer: 1
+            |  when fragile
+            |    check: A fragile parcel is wrapped.
+            |  check: The parcel is packed.
+            |  Specs: Parcels
+            |""".trimMargin(),
+            outline(nodes),
+        )
+        assertEquals(SourceTarget("/project/Pack.p", text.indexOf("test param")), nodes.single().target)
     }
 
     private fun rules(text: String): List<Rule> = extractRules(listOf(parseFile("/project/A.p", text)))
