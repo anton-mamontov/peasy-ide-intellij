@@ -87,7 +87,7 @@ class PScenariosTest {
             |check: The shelf must be empty.
             |check: order 1 total is 12
             |check: number of shelf ids is 1
-            |never: left > 0
+            |never: left is more than 0
             |""".trimMargin(),
             outline(scenario),
         )
@@ -104,6 +104,7 @@ class PScenariosTest {
             |    entry {
             |      var count: int;
             |      if (mode == Fast && open) { count = 1; }
+            |      if (mode == Slow) { if (mode != Fast) { count = 6; } if (open) { count = 7; } }
             |      if (open) { count = 2; } else { count = 3; }
             |      if (!open) { count = 4; }
             |      if (mode != Fast || count > 2) { count = 5; }
@@ -121,10 +122,13 @@ class PScenariosTest {
             |Given
             |  when mode is Fast and open
             |    count: 1
+            |  when mode is Slow
+            |    count: 6
+            |    count: 7
             |  count: 2
-            |  if mode is not Fast or count > 2
+            |  if mode is not Fast or count is more than 2
             |    count: 5
-            |check: not count >= 6
+            |check: count is less than 6
             |""".trimMargin(),
             outline(scenario),
         )
@@ -161,7 +165,7 @@ class PScenariosTest {
             |  balance (owner 1, kind 2): 5
             |  entries: remove 0
             |  copy: books
-            |  while number of entries > 0
+            |  while number of entries is more than 0
             |    entries: remove 0
             |check: The balance must stay.
             |check: number of entries is 0

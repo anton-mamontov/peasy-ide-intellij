@@ -87,17 +87,20 @@ internal class ScenarioExpressions(
 
     fun renderInline(from: Int, to: Int): String = render(from until to, nested = true)
 
-    fun condition(from: Int, to: Int): String {
+    fun condition(from: Int, to: Int): String = condition(from, to, negated = false)
+
+    private fun condition(from: Int, to: Int, negated: Boolean): String {
         val ors = split(from, to, "|")
-        if (ors.size > 1) return ors.joinToString(" or ") { condition(it.first, it.last + 1) }
+        if (ors.size > 1) return ors.joinToString(if (negated) " and " else " or ") { condition(it.first, it.last + 1, negated) }
         val ands = split(from, to, "&")
-        if (ands.size > 1) return ands.joinToString(" and ") { condition(it.first, it.last + 1) }
+        if (ands.size > 1) return ands.joinToString(if (negated) " or " else " and ") { condition(it.first, it.last + 1, negated) }
         val grouped = tokens.text(from) == "(" && tokens.closerOf(from) == to - 1 && tokens.parts(from + 1, to - 1).size == 1
-        if (grouped) return condition(from + 1, to - 1)
-        if (tokens.text(from) == "!" && tokens.text(from + 1) != "=") return "not " + condition(from + 1, to)
-        val comparison = comparisonAt(from, to) ?: return render(from, to)
-        val (operator, width) = COMPARISONS.getValue(tokens.text(comparison) + tokens.text(comparison + 1).takeIf { it == "=" }.orEmpty())
-        return "${renderInline(from, comparison)} $operator ${renderInline(comparison + width, to)}"
+        if (grouped) return condition(from + 1, to - 1, negated)
+        if (tokens.text(from) == "!" && tokens.text(from + 1) != "=") return condition(from + 1, to, !negated)
+        val comparison = comparisonAt(from, to) ?: return (if (negated) "not " else "") + render(from, to)
+        val symbol = tokens.text(comparison) + tokens.text(comparison + 1).takeIf { it == "=" }.orEmpty()
+        val words = COMPARISONS.getValue(if (negated) OPPOSITES.getValue(symbol) else symbol)
+        return "${renderInline(from, comparison)} $words ${renderInline(comparison + symbol.length, to)}"
     }
 
     fun calledName(from: Int, to: Int): String? {
@@ -301,13 +304,14 @@ internal class ScenarioExpressions(
         val RAW_WORDS = setOf("default", "format", "keys", "values", "choose", "new")
         val COMPARISON_SYMBOLS = setOf("=", "!", "<", ">")
         val COMPARISONS = mapOf(
-            "==" to ("is" to 2),
-            "!=" to ("is not" to 2),
-            "<=" to ("<=" to 2),
-            ">=" to (">=" to 2),
-            "<" to ("<" to 1),
-            ">" to (">" to 1),
+            "==" to "is",
+            "!=" to "is not",
+            "<" to "is less than",
+            "<=" to "is at most",
+            ">" to "is more than",
+            ">=" to "is at least",
         )
+        val OPPOSITES = mapOf("==" to "!=", "!=" to "==", "<" to ">=", ">=" to "<", ">" to "<=", "<=" to ">")
     }
 }
 
