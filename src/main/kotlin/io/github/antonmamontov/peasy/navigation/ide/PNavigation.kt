@@ -63,6 +63,8 @@ class PNavigation(private val project: Project) {
 
     fun symbols(): List<Declaration> = snapshot.value.resolver.symbols("")
 
+    fun fileModels(): List<FileModel> = snapshot.value.workspace.files()
+
     fun elementOf(declaration: Declaration): PsiElement? = snapshot.value.elementAt(declarationTarget(declaration))
 
     private fun <T> withModel(psiFile: PsiFile, use: (Snapshot, FileModel) -> T): T {

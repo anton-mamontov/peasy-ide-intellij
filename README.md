@@ -24,6 +24,13 @@ IntelliJ-based IDEs.
   `PCheckerOutput` with ShiViz. Open them from *Tools | Open P Error Trace…*, the tool window's toolbar, or by
   right-clicking the trace files and choosing *Open in P Visualizer*.
 
+- **Rules**: the *P Rules* tool window lists the rules a P model states: the message of each `assert` in a machine,
+  spec or function, grouped as monitors, machines, scenarios and functions. *Baseline* shows them all. *Diff against
+  main* compares them with the merge-base of `HEAD` and `origin/main` (or `main`): rules added, removed, moved, or
+  checking something else, and reworded rules with their old and new words marked. A rule whose function, state,
+  machine or file was renamed or moved is paired with its old version, and rules reworded the same way, such as
+  every `Shipment` that became `Parcel`, are grouped. Double-click a rule to open its `assert`.
+
 Settings live in *Settings | Languages & Frameworks | P (Peasy)*: the path to `p`, compile on save, and the schedules
 and extra arguments that `p check` gets.
 
