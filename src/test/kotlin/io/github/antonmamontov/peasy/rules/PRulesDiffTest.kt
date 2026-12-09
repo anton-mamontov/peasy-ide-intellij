@@ -86,6 +86,29 @@ class PRulesDiffTest {
     }
 
     @Test
+    fun `calls a message given to a bare assert an added message`() {
+        val base = rules("/A.p", "fun f(id: int) { assert id > 0; }")
+        val current = rules("/A.p", "fun f(id: int) { assert id > 0, \"An order needs an id.\"; }")
+
+        val change = diffRules(base, current).changed.single()
+
+        assertEquals(setOf(REWORDED), change.kinds)
+        assertEquals(ChangedRule.MESSAGE_ADDED, change.rewording)
+        assertEquals(listOf(WordSegment(WordChange.SAME, "An order needs an id.")), change.wording)
+    }
+
+    @Test
+    fun `ignores a change of whitespace inside a message`() {
+        val base = rules("/A.p", "fun f(id: int) { assert id > 0, \"An order  needs an id.\"; }")
+        val current = rules("/A.p", "fun f(id: int) { assert id > 0, \"An order needs\\nan id.\"; }")
+
+        val diff = diffRules(base, current)
+
+        assertEquals(1, diff.unchanged.size)
+        assertEquals(emptyList<ChangedRule>(), diff.changed)
+    }
+
+    @Test
     fun `pairs a short rewording by its condition and place`() {
         val base = rules("/A.p", "machine Packer { fun pack(id: int, orderId: int) { assert id == orderId, \"Packing must return this order.\"; } }")
         val current = rules(

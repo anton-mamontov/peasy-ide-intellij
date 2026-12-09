@@ -87,7 +87,7 @@ private class RuleExtractor(private val file: FileModel, private val scenarios: 
     }
 
     private fun textBetween(after: Int, before: Int): String =
-        source.text.substring(tokens[after].end, tokens[before].start).trim().replace(WHITESPACE, " ")
+        withoutComments(source.text.substring(tokens[after].end, tokens[before].start)).trim().replace(WHITESPACE, " ")
 
     private fun groupOf(container: Declaration): RuleGroup = when (container.kind) {
         DeclarationKind.SPEC -> RuleGroup.MONITOR
@@ -102,13 +102,46 @@ private class RuleExtractor(private val file: FileModel, private val scenarios: 
     private companion object {
         val CONTAINER_KINDS = setOf(DeclarationKind.MACHINE, DeclarationKind.SPEC, DeclarationKind.FUNCTION)
         val MEMBER_KINDS = setOf(DeclarationKind.STATE, DeclarationKind.FUNCTION)
-        val WHITESPACE = Regex("\\s+")
     }
 }
 
 private fun messageOf(text: String): String? {
     if (text.isEmpty()) return null
-    return unquoted(text) ?: text
+    return unquoted(text)?.trim()?.replace(WHITESPACE, " ") ?: text
+}
+
+private fun withoutComments(text: String): String {
+    val result = StringBuilder()
+    var position = 0
+    while (position < text.length) {
+        val char = text[position]
+        val next = text.getOrNull(position + 1)
+        position = when {
+            char == '"' -> copyString(text, position, result)
+            char == '/' && next == '/' -> skipComment(result, text.indexOf('\n', position).let { if (it < 0) text.length else it })
+            char == '/' && next == '*' -> skipComment(result, text.indexOf("*/", position + 2).let { if (it < 0) text.length else it + 2 })
+            else -> {
+                result.append(char)
+                position + 1
+            }
+        }
+    }
+    return result.toString()
+}
+
+private fun skipComment(result: StringBuilder, end: Int): Int {
+    result.append(' ')
+    return end
+}
+
+private fun copyString(text: String, start: Int, result: StringBuilder): Int {
+    var position = start + 1
+    while (position < text.length && text[position] != '"' && text[position] != '\n') {
+        position += if (text[position] == '\\') 2 else 1
+    }
+    val end = minOf(position + 1, text.length)
+    result.append(text, start, end)
+    return end
 }
 
 private fun unquoted(text: String): String? {
@@ -130,3 +163,4 @@ private fun unquoted(text: String): String? {
 }
 
 private val ESCAPES = mapOf('n' to '\n', 't' to '\t', 'r' to '\r')
+private val WHITESPACE = Regex("\\s+")

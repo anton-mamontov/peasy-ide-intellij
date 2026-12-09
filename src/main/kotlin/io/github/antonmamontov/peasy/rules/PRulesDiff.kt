@@ -6,15 +6,27 @@ enum class RuleChangeKind { REWORDED, RECHECKED, MOVED }
 
 data class ChangedRule(val before: Rule, val after: Rule) {
     val kinds: Set<RuleChangeKind> = buildSet {
-        val worded = before.message != null || after.message != null
-        if (worded && before.text != after.text) add(RuleChangeKind.REWORDED)
+        if (before.message != after.message) add(RuleChangeKind.REWORDED)
         if (before.condition != after.condition) add(RuleChangeKind.RECHECKED)
         if (before.place != after.place) add(RuleChangeKind.MOVED)
     }
 
-    val wording: List<WordSegment> by lazy { wordDiff(before.text, after.text) }
+    val wording: List<WordSegment> by lazy {
+        if (before.message != null && after.message != null) wordDiff(before.text, after.text)
+        else listOf(WordSegment(WordChange.SAME, after.text))
+    }
 
-    val rewording: String? get() = if (RuleChangeKind.REWORDED in kinds) rewordingOf(wording) else null
+    val rewording: String? get() = when {
+        RuleChangeKind.REWORDED !in kinds -> null
+        before.message == null -> MESSAGE_ADDED
+        after.message == null -> MESSAGE_REMOVED
+        else -> rewordingOf(wording).ifEmpty { null }
+    }
+
+    companion object {
+        const val MESSAGE_ADDED = "message added"
+        const val MESSAGE_REMOVED = "message removed"
+    }
 }
 
 data class RewordingGroup(val rewording: String, val rules: List<ChangedRule>)

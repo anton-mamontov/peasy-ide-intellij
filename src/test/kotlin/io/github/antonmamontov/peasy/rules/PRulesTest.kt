@@ -60,6 +60,21 @@ class PRulesTest {
     }
 
     @Test
+    fun `leaves comments and extra whitespace out of a rule`() {
+        val text = """
+            |fun ship(total: int) {
+            |  assert total > 0 /* never zero */, // why it holds
+            |      "An  order   must ship // once.";
+            |}
+            """.trimMargin()
+
+        val rule = extractRules(listOf(parseFile("/project/Ship.p", text))).single()
+
+        assertEquals("total > 0", rule.condition)
+        assertEquals("An order must ship // once.", rule.message)
+    }
+
+    @Test
     fun `finds scenarios that another file's test runs`() {
         val scenario = parseFile("/project/Scenario.p", "machine Run { start state S { entry { assert 1 == 1, \"One is one.\"; } } }")
         val tests = parseFile("/project/Tests.p", "test Check [main = Run]: { Run };")
