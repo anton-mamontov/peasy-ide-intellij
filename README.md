@@ -11,7 +11,8 @@ IntelliJ-based IDEs.
 - **Navigation**: go to declaration (Cmd+click or Ctrl+click), find usages, quick documentation, the structure view
   and *Navigate | Symbol* for machines, states, events, types, functions, variables and the rest. Names resolve by
   P's scoping rules across the files of a `.pproj` project, the inputs it lists and the projects it includes. Going
-  to a test case's declaration opens the scenario it runs. Renaming isn't supported yet.
+  to a test case's declaration opens the scenario it runs, down to the branch its number, bool or enum parameters
+  take. Renaming isn't supported yet.
 - **Live templates** for machines, states, handlers, tests and statements, the same set as Peasy's snippets. Type an
   abbreviation such as `machine`, `ondo` or `test` and press Tab.
 - **Compiling**: a *P Compile* run configuration runs `p compile` on a `.pproj` project. Compiler errors are links in
