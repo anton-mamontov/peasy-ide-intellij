@@ -14,6 +14,8 @@
           errors linked in the console and shown in the editor</li>
       <li>Gutter icons that run a test case with <code>p check</code> and show the result in the test runner</li>
       <li>A tool window that visualizes P checker error traces with ShiViz</li>
+      <li>A tool window that lists the rules a P project's asserts state, and how they changed against
+          <code>main</code>, with reworded and moved rules paired with their old versions</li>
     </ul>
     Needs the P command line tool, installed as described in
     <a href="https://p-org.github.io/P/getstarted/install/">P's installation guide</a>.
@@ -62,6 +64,8 @@
                              instance="io.github.antonmamontov.peasy.settings.PSettingsConfigurable" nonDefaultProject="true"/>
         <toolWindow id="P Visualizer" anchor="bottom" icon="/icons/p.svg" canCloseContents="false"
                     factoryClass="io.github.antonmamontov.peasy.visualizer.PVisualizerToolWindowFactory"/>
+        <toolWindow id="P Rules" anchor="right" icon="/icons/p.svg" canCloseContents="false"
+                    factoryClass="io.github.antonmamontov.peasy.rules.ide.PRulesToolWindowFactory"/>
         <notificationGroup id="Peasy" displayType="BALLOON"/>
     </extensions>
 
