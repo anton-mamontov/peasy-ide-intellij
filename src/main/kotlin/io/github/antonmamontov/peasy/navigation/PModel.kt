@@ -42,7 +42,15 @@ sealed interface TypeNode {
 
 data class TokenRange(val open: Int, val close: Int)
 
-data class TestBinding(val name: String, val values: List<Double>)
+sealed interface TestValue {
+    data class Number(val value: Double) : TestValue
+
+    data class Bool(val value: Boolean) : TestValue
+
+    data class Name(val value: String) : TestValue
+}
+
+data class TestBinding(val name: String, val values: List<TestValue>)
 
 data class TestInfo(val main: String?, val bindings: List<TestBinding>)
 

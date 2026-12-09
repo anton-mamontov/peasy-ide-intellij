@@ -16,7 +16,7 @@ class PParserTest {
             |    return a;
             |  }
             |}
-            |test param (id in [1, -2], other in [3]) T [main = M]: assert S in { M };
+            |test param (id in [1, -2], other in [3], open in [true, false], mode in [Fast]) T [main = M]: assert S in { M };
             |""".trimMargin()
         val file = parseFile("/project/A.p", text)
         val (key, machine, test) = file.globals
@@ -33,7 +33,18 @@ class PParserTest {
         )
         assertEquals(listOf(listOf("ownerId", "tags"), listOf("x", "y")), file.tuples.map { tuple -> tuple.fields.map { it.name } })
         assertEquals(listOf("ownerId", "tags", "x", "y"), file.fields.map { it.name })
-        assertEquals(TestInfo("M", listOf(TestBinding("id", listOf(1.0, -2.0)), TestBinding("other", listOf(3.0)))), test.test)
+        assertEquals(
+            TestInfo(
+                "M",
+                listOf(
+                    TestBinding("id", listOf(TestValue.Number(1.0), TestValue.Number(-2.0))),
+                    TestBinding("other", listOf(TestValue.Number(3.0))),
+                    TestBinding("open", listOf(TestValue.Bool(true), TestValue.Bool(false))),
+                    TestBinding("mode", listOf(TestValue.Name("Fast"))),
+                ),
+            ),
+            test.test,
+        )
     }
 
     @Test
