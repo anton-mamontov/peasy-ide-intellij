@@ -463,7 +463,7 @@ private class PParser(path: String, text: String) {
         while (position < to) {
             val close = if (text(position + 2) == "[") source.closerOf(position + 2) else null
             if (isName(position) && text(position + 1) == "in" && close != null && close < to) {
-                bindings.add(TestBinding(text(position), numbers(position + 3, close)))
+                bindings.add(TestBinding(text(position), values(position + 3, close)))
                 position = close + 1
             } else {
                 position = source.skipGroup(position)
@@ -472,12 +472,18 @@ private class PParser(path: String, text: String) {
         return bindings
     }
 
-    private fun numbers(from: Int, to: Int): List<Double> =
+    private fun values(from: Int, to: Int): List<TestValue> =
         (from until to).mapNotNull { position ->
             val token = source.tokens[position]
-            if (token.kind != TokenKind.NUMBER) return@mapNotNull null
-            val sign = if (text(position - 1) == "-") -1 else 1
-            sign * token.text.toDouble()
+            when {
+                token.kind == TokenKind.NUMBER -> {
+                    val sign = if (text(position - 1) == "-") -1 else 1
+                    TestValue.Number(sign * token.text.toDouble())
+                }
+                token.text == "true" || token.text == "false" -> TestValue.Bool(token.text == "true")
+                token.kind == TokenKind.IDENTIFIER -> TestValue.Name(token.text)
+                else -> null
+            }
         }
 
     private companion object {

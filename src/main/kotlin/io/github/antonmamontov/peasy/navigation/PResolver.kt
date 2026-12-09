@@ -276,7 +276,7 @@ class PResolver(private val workspace: PWorkspace) {
             .firstOrNull { it.kind == FUNCTION && it.name == scenario }
         if (named != null) return listOf(declarationTarget(named))
         for (binding in test.test?.bindings.orEmpty()) {
-            val value = binding.values.firstOrNull() ?: continue
+            val value = binding.values.filterIsInstance<TestValue.Number>().firstOrNull()?.value ?: continue
             branchFor(project, main, binding.name, value)?.let { return listOf(it) }
         }
         return listOf(declarationTarget(main ?: test))
