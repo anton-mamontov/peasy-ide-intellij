@@ -275,9 +275,10 @@ class PResolver(private val workspace: PWorkspace) {
         val named = (main?.members.orEmpty() + project.globals[scenario].orEmpty())
             .firstOrNull { it.kind == FUNCTION && it.name == scenario }
         if (named != null) return listOf(declarationTarget(named))
-        for (binding in test.test?.bindings.orEmpty()) {
-            val value = binding.values.filterIsInstance<TestValue.Number>().firstOrNull()?.value ?: continue
-            branchFor(project, main, binding.name, value)?.let { return listOf(it) }
+        val bindings = test.test?.bindings.orEmpty()
+        val values = bindings.mapNotNull { binding -> binding.values.firstOrNull()?.let { binding.name to it } }.toMap()
+        for (name in values.keys) {
+            branchFor(project, main, name, values)?.let { return listOf(it) }
         }
         return listOf(declarationTarget(main ?: test))
     }
@@ -286,7 +287,7 @@ class PResolver(private val workspace: PWorkspace) {
 
     private class Branch(val target: Target, val calls: Boolean)
 
-    private fun branchFor(project: ProjectIndex, main: Declaration?, name: String, value: Double): Target? {
+    private fun branchFor(project: ProjectIndex, main: Declaration?, name: String, values: Map<String, TestValue>): Target? {
         val searches = mutableListOf<Search>()
         val mainBody = main?.body
         if (main != null && mainBody != null) {
@@ -299,7 +300,7 @@ class PResolver(private val workspace: PWorkspace) {
         }
         var fallback: Target? = null
         for (search in searches) {
-            val found = matchingIf(search.file, search.body.open, search.body.close, search.name, value)
+            val found = matchingIf(search.file, search.body.open, search.body.close, values + (search.name to values.getValue(name)))
             if (found?.calls == true) return found.target
             fallback = fallback ?: found?.target
         }
@@ -349,13 +350,13 @@ class PResolver(private val workspace: PWorkspace) {
         return commas
     }
 
-    private fun matchingIf(file: FileModel, from: Int, to: Int, name: String, value: Double): Branch? {
+    private fun matchingIf(file: FileModel, from: Int, to: Int, values: Map<String, TestValue>): Branch? {
         val tokens = file.source.tokens
         var firstBranch: Target? = null
         for (index in from until to) {
             val close = if (tokens[index].text == "if") file.source.closerOf(index + 1) else null
             if (close == null || tokens[index + 1].text != "(") continue
-            if (evaluateCondition(tokens, index + 2, close, name, value) != true) continue
+            if (evaluateCondition(tokens, index + 2, close, values) != true) continue
             calledFunction(file, close + 1)?.let { return Branch(it, calls = true) }
             firstBranch = firstBranch ?: Target(file, tokens[index].start, tokens[close].end, tokens[index].start, tokens[close].end)
         }

@@ -82,6 +82,34 @@ class PNavigationModelTest {
     }
 
     @Test
+    fun `opens the branch a test case's bool, enum and several parameters take`() {
+        val tests = """
+            |machine Gate {
+            |  start state Run {
+            |    entry {
+            |      if (mode == Slow && !open) { slowClosedFlow(); }
+            |      if (!open) { closedFlow(); }
+            |      if (mode == Fast) { fastFlow(); }
+            |    }
+            |  }
+            |  fun closedFlow() { }
+            |  fun fastFlow() { }
+            |  fun slowClosedFlow() { }
+            |}
+            |test param (open in [false]) Closed [main = Gate]: assert Audit in { Gate };
+            |test param (mode in [Fast]) Quick [main = Gate]: assert Audit in { Gate };
+            |test param (mode in [Slow]) Slowly [main = Gate]: assert Audit in { Gate };
+            |test param (mode in [Slow], open in [false]) SlowlyClosed [main = Gate]: assert Audit in { Gate };
+            |spec Audit observes Saved { start state Watching { } }
+            |""".trimMargin()
+        val files = mapOf("Contracts.p" to CONTRACTS, "Tests.p" to tests)
+        assertEquals("function Gate.closedFlow @ Tests.p:9", definitionAt(files, "Tests.p", "|Closed ["))
+        assertEquals("function Gate.fastFlow @ Tests.p:10", definitionAt(files, "Tests.p", "|Quick ["))
+        assertEquals("machine Gate @ Tests.p:1", definitionAt(files, "Tests.p", "|Slowly ["))
+        assertEquals("function Gate.slowClosedFlow @ Tests.p:11", definitionAt(files, "Tests.p", "|SlowlyClosed ["))
+    }
+
+    @Test
     fun `finds references of a local only in its own scope and of a global in every file`() {
         val (workspace, resolver) = workspaceOf(mapOf("Contracts.p" to CONTRACTS, "Machines.p" to MACHINES))
         val file = workspace.file("$ROOT/Machines.p")!!
