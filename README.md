@@ -31,7 +31,7 @@ IntelliJ-based IDEs.
   Where the cases of a `test param` differ, a *when* branch shows each side; a branch every case takes is shown as
   plain steps. The words come from the code: `config.batches[1].holdAmount = 6` reads as "batch 1 hold amount: 6",
   a call names its literal arguments after the function's parameters, `assert id == 1` reads as "check: id is 1",
-  and `if (left > 0) { assert false; }` as "never: left > 0". Lines that only read state, such as
+  and `if (left > 0) { assert false; }` as "never: left is more than 0". Lines that only read state, such as
   `x = readStock(...)`, are left out.
   *Baseline* shows every rule, grouped as monitors, machines, scenarios and functions. *Diff against
   main* compares them with the merge-base of `HEAD` and `origin/main` (or `main`): rules added, removed, moved, or

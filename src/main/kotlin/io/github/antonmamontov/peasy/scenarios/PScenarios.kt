@@ -132,9 +132,15 @@ private class ScenarioWalker(
     private val tokens: ScenarioTokens,
     private val rules: Map<Pair<String, Int>, Rule>,
     private val expressions: ScenarioExpressions,
-    private val cases: List<Map<String, TestValue>>,
+    private var cases: List<Map<String, TestValue>>,
 ) {
     private var stepped = false
+
+    private fun walkFor(reaching: List<Map<String, TestValue>>, from: Int, to: Int): List<ScenarioLine> {
+        val outer = cases
+        cases = reaching
+        return walk(from, to).also { cases = outer }
+    }
 
     fun walk(from: Int, to: Int): List<ScenarioLine> {
         val lines = mutableListOf<ScenarioLine>()
@@ -189,15 +195,17 @@ private class ScenarioWalker(
         val thenEnd = endOf(thenStart, end)
         val elseStart = if (tokens.text(thenEnd) == "else") thenEnd + 1 else null
         val close = thenStart - 1
-        val outcomes = cases.map { evaluateCondition(tokens.tokens, position + 2, close, it) }.toSet()
+        val outcome = cases.associateWith { evaluateCondition(tokens.tokens, position + 2, close, it) }
+        val outcomes = outcome.values.toSet()
         val condition = condition(position)
         val failure = if (elseStart == null) loneFailure(thenStart, thenEnd) else null
         when {
             outcomes == setOf(true) -> lines.addAll(walk(thenStart, thenEnd))
             outcomes == setOf(false) -> elseStart?.let { lines.addAll(walk(it, end)) }
             outcomes.isNotEmpty() && null !in outcomes -> {
-                lines.add(branch("when $condition", position, walk(thenStart, thenEnd)))
-                elseStart?.let { lines.add(branch("otherwise", thenEnd, walk(it, end))) }
+                val taking = cases.filter { outcome[it] == true }
+                lines.add(branch("when $condition", position, walkFor(taking, thenStart, thenEnd)))
+                elseStart?.let { lines.add(branch("otherwise", thenEnd, walkFor(cases - taking.toSet(), it, end))) }
             }
             failure != null -> lines.add(never(failure, condition))
             else -> {
