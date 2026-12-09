@@ -43,6 +43,31 @@ class PRulesProjectTest : BasePlatformTestCase() {
         )
     }
 
+    fun testTheScenariosPanelShowsEachTestFoldedWithItsStepsReady() {
+        addFiles()
+        val panel = PRulesPanel(project, PRulesMode.SCENARIOS)
+        Disposer.register(testRootDisposable, panel)
+        val tree = UIUtil.findComponentOfType(panel, Tree::class.java)!!
+
+        panel.showOnce()
+        val deadline = System.currentTimeMillis() + TIMEOUT_MILLIS
+        while (tree.rowCount == 0 && System.currentTimeMillis() < deadline) {
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            Thread.sleep(POLL_MILLIS)
+        }
+        val folded = rows(tree)
+        tree.expandRow(0)
+
+        assertEquals(listOf("T "), folded)
+        assertEquals(listOf("T ", "check: It runs. "), rows(tree))
+    }
+
+    private fun rows(tree: Tree): List<String> =
+        (0 until tree.rowCount).map { row ->
+            val node = (tree.getPathForRow(row).lastPathComponent as DefaultMutableTreeNode).userObject as RuleTreeNode
+            "${node.texts.joinToString("") { it.text }} ${node.location}"
+        }
+
     private fun addFiles() {
         myFixture.addFileToProject("spec/Orders.p", "machine Packer { fun pack(id: int) { assert id > 0, \"An order needs an id.\"; } }")
         myFixture.addFileToProject("spec/Tests.p", "machine Run { start state S { entry { assert true, \"It runs.\"; } } }\ntest T [main = Run]: { Run };")
