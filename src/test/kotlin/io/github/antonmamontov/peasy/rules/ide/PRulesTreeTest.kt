@@ -94,7 +94,7 @@ class PRulesTreeTest {
     }
 
     @Test
-    fun `shows each scenario with its setup, its steps and the specs that watch it`() {
+    fun `shows each scenario as Given, When and Then, and the specs that watch it`() {
         val text = """
             |event ePack: int;
             |fun startPacker(count: int): machine { return new Packer(); }
@@ -122,10 +122,12 @@ class PRulesTreeTest {
             |Pack
             |  Given
             |    start packer: count 2
-            |  send Pack to packer: 1
-            |  when fragile
-            |    check: A fragile parcel is wrapped.
-            |  check: The parcel is packed.
+            |  When
+            |    send Pack to packer: 1
+            |  Then
+            |    if fragile
+            |      A fragile parcel is wrapped.
+            |    The parcel is packed.
             |  Specs: Parcels
             |""".trimMargin(),
             outline(nodes),

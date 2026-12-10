@@ -10,7 +10,7 @@ import io.github.antonmamontov.peasy.navigation.evaluateCondition
 import io.github.antonmamontov.peasy.rules.Rule
 import io.github.antonmamontov.peasy.rules.extractRules
 
-enum class ScenarioLineKind { SETUP, SEND, EXPECT, STEP, CHECK, BRANCH, CODE }
+enum class ScenarioLineKind { SETUP, SEND, EXPECT, STEP, CHECK, BRANCH, CODE, WHEN, THEN }
 
 data class ScenarioLine(
     val kind: ScenarioLineKind,
@@ -25,7 +25,7 @@ data class Scenario(
     val path: String,
     val offset: Int,
     val given: List<ScenarioLine>,
-    val steps: List<ScenarioLine>,
+    val stages: List<ScenarioLine>,
     val specs: List<String>,
 )
 
@@ -43,6 +43,41 @@ private fun isSetup(line: ScenarioLine): Boolean =
     line.kind == ScenarioLineKind.SETUP ||
         (line.kind == ScenarioLineKind.BRANCH && line.children.isNotEmpty() && line.children.all(::isSetup))
 
+private fun stageOf(line: ScenarioLine): ScenarioLineKind? = when (line.kind) {
+    ScenarioLineKind.CHECK, ScenarioLineKind.EXPECT -> ScenarioLineKind.THEN
+    ScenarioLineKind.BRANCH -> line.children.map(::stageOf).distinct().singleOrNull()
+    else -> ScenarioLineKind.WHEN
+}
+
+private fun stages(lines: List<ScenarioLine>): List<ScenarioLine> {
+    val stages = mutableListOf<ScenarioLine>()
+    paired(lines).forEach { group ->
+        val stage = group.map(::stageOf).distinct().singleOrNull()
+        val last = stages.lastOrNull()
+        val first = group.first()
+        when {
+            stage == null -> group.forEach { stages.add(it.copy(children = stages(it.children))) }
+            last?.kind == stage -> stages[stages.lastIndex] = last.copy(children = last.children + group)
+            else -> stages.add(ScenarioLine(stage, STAGE_WORDS.getValue(stage), first.path, first.offset, group))
+        }
+    }
+    return stages
+}
+
+private fun paired(lines: List<ScenarioLine>): List<List<ScenarioLine>> {
+    val groups = mutableListOf<List<ScenarioLine>>()
+    lines.forEach { line ->
+        val isOtherwise = line.kind == ScenarioLineKind.BRANCH && line.text == OTHERWISE
+        if (isOtherwise && groups.isNotEmpty()) groups[groups.lastIndex] = groups.last() + line
+        else groups.add(listOf(line))
+    }
+    return groups
+}
+
+private const val OTHERWISE = "otherwise"
+
+private val STAGE_WORDS = mapOf(ScenarioLineKind.WHEN to "When", ScenarioLineKind.THEN to "Then")
+
 private class ScenarioReader(
     private val test: Declaration,
     private val machine: Declaration,
@@ -53,10 +88,19 @@ private class ScenarioReader(
 
     fun read(): Scenario {
         val body = entryBody()
-        val lines = body?.let { ScenarioWalker(tokens, rules, expressions(it), casesOf(test.test?.bindings.orEmpty())).walk(it.first, it.last + 1) }
-            .orEmpty()
-        val given = lines.takeWhile(::isSetup)
-        return Scenario(test.name, test.file.path, test.start, given, lines.drop(given.size), specs())
+        val groups = paired(body?.let { walker(it).walk(it.first, it.last + 1) }.orEmpty())
+        val given = groups.takeWhile { group -> group.all(::isSetup) }
+        val stages = stages(groups.drop(given.size).flatten())
+        return Scenario(test.name, test.file.path, test.start, given.flatten(), stages, specs())
+    }
+
+    private fun walker(body: IntRange): ScenarioWalker =
+        ScenarioWalker(tokens, rules, expressions(body), casesOf(test.test?.bindings.orEmpty()), ::startsMachines)
+
+    private fun startsMachines(name: String): Boolean {
+        val declaration = function(name) ?: return false
+        val body = declaration.body ?: return false
+        return (body.open + 1 until body.close).any { declaration.file.source.tokens[it].text == "new" }
     }
 
     private fun entryBody(): IntRange? {
@@ -133,8 +177,10 @@ private class ScenarioWalker(
     private val rules: Map<Pair<String, Int>, Rule>,
     private val expressions: ScenarioExpressions,
     private var cases: List<Map<String, TestValue>>,
+    private val startsMachines: (String) -> Boolean,
 ) {
     private var stepped = false
+    private val built = mutableSetOf<String>()
 
     private fun walkFor(reaching: List<Map<String, TestValue>>, from: Int, to: Int): List<ScenarioLine> {
         val outer = cases
@@ -204,13 +250,13 @@ private class ScenarioWalker(
             outcomes == setOf(false) -> elseStart?.let { lines.addAll(walk(it, end)) }
             outcomes.isNotEmpty() && null !in outcomes -> {
                 val taking = cases.filter { outcome[it] == true }
-                lines.add(branch("when $condition", position, walkFor(taking, thenStart, thenEnd)))
-                elseStart?.let { lines.add(branch("otherwise", thenEnd, walkFor(cases - taking.toSet(), it, end))) }
+                lines.add(branch("if $condition", position, walkFor(taking, thenStart, thenEnd)))
+                elseStart?.let { lines.add(branch(OTHERWISE, thenEnd, walkFor(cases - taking.toSet(), it, end))) }
             }
             failure != null -> lines.add(never(failure, condition))
             else -> {
                 lines.add(branch("if $condition", position, walk(thenStart, thenEnd)))
-                elseStart?.let { lines.add(branch("otherwise", thenEnd, walk(it, end))) }
+                elseStart?.let { lines.add(branch(OTHERWISE, thenEnd, walk(it, end))) }
             }
         }
     }
@@ -222,8 +268,9 @@ private class ScenarioWalker(
     }
 
     private fun never(assert: Int, condition: String): ScenarioLine {
+        stepped = true
         val message = rules[tokens.path to tokens.offset(assert)]?.message
-        return line(ScenarioLineKind.CHECK, if (message == null) "never: $condition" else "check: $message", assert)
+        return line(ScenarioLineKind.CHECK, message ?: "never: $condition", assert)
     }
 
     private fun receive(position: Int, end: Int, lines: MutableList<ScenarioLine>) {
@@ -261,10 +308,11 @@ private class ScenarioWalker(
     }
 
     private fun check(position: Int, semicolon: Int): ScenarioLine {
+        stepped = true
         val message = rules[tokens.path to tokens.offset(position)]?.message
         val condition = tokens.parts(position + 1, semicolon).firstOrNull()
         val text = message ?: condition?.let { expressions.condition(it.first, it.last + 1) } ?: tokens.raw(position + 1, semicolon)
-        return line(ScenarioLineKind.CHECK, "check: $text", position)
+        return line(ScenarioLineKind.CHECK, text, position)
     }
 
     private fun send(position: Int, semicolon: Int): ScenarioLine {
@@ -289,8 +337,11 @@ private class ScenarioWalker(
         val operator = tokens.text(equals - 1).takeIf { it == "+" || it == "-" }
         val target = if (operator == null) equals else equals - 1
         val called = expressions.calledName(equals + 1, semicolon)
+        val replaces = target == position + 1 && operator == null
+        if (!stepped && replaces && startsFromGiven(position, equals + 1, semicolon)) return null
+        if (!stepped) built.add(tokens.text(position))
         if (expressions.isDefault(equals + 1, semicolon) || called?.let(::isRead) == true) return null
-        if (called != null && target == position + 1 && operator == null) {
+        if (called != null && replaces) {
             val kind = if (stepped) ScenarioLineKind.STEP else ScenarioLineKind.SETUP
             return line(kind, expressions.render(equals + 1, semicolon), position)
         }
@@ -301,6 +352,19 @@ private class ScenarioWalker(
             else -> value
         }
         return line(ScenarioLineKind.SETUP, "${expressions.render(position, target)}: $change", position)
+    }
+
+    private fun startsFromGiven(variable: Int, call: Int, semicolon: Int): Boolean {
+        val name = expressions.calledName(call, semicolon) ?: return false
+        val isNew = tokens.text(call) == "new"
+        if (!isNew && !startsMachines(name)) return false
+        val open = if (isNew) call + 2 else call + 1
+        val arguments = tokens.parts(open + 1, semicolon - 1)
+            .filterNot { it.first == it.last && tokens.text(it.first) == "this" }
+        return arguments.isNotEmpty() && arguments.all { argument ->
+            val word = tokens.text(argument.first)
+            argument.first == argument.last && word in built && word != tokens.text(variable)
+        }
     }
 
     private fun isRead(name: String): Boolean = name == "read" || (name.startsWith("read") && name[4].isUpperCase())

@@ -26,13 +26,15 @@ IntelliJ-based IDEs.
   right-clicking the trace files and choosing *Open in P Visualizer*.
 
 - **Rules**: the *P Rules* tool window lists the rules a P model states: the message of each `assert` in a machine,
-  spec or function. *Scenarios* tells each `test` as its main machine runs it: the setup under *Given*, then the
-  messages it sends and expects, the steps it takes and its checks, in order, and last the specs that watch it.
-  Where the cases of a `test param` differ, a *when* branch shows each side; a branch every case takes is shown as
-  plain steps. The words come from the code: `config.batches[1].holdAmount = 6` reads as "batch 1 hold amount: 6",
-  a call names its literal arguments after the function's parameters, `assert id == 1` reads as "check: id is 1",
-  and `if (left > 0) { assert false; }` as "never: left is more than 0". Lines that only read state, such as
-  `x = readStock(...)`, are left out.
+  spec or function. *Scenarios* tells each `test` as its main machine runs it, in order: the setup under *Given*,
+  the messages it sends and the steps it takes under *When*, the messages it expects and its checks under *Then*,
+  and last the specs that watch it. A test that acts again after checking gets another *When* and *Then*. Where the
+  cases of a `test param` differ, an *if* branch shows each side, with its own *When* and *Then* when it both acts
+  and checks; a branch every case takes is shown as plain steps. The words come from the code:
+  `config.batches[1].holdAmount = 6` reads as "batch 1 hold amount: 6", a call names its literal arguments after the
+  function's parameters, `assert id == 1` reads as "id is 1", and `if (left > 0) { assert false; }` as "never: left
+  is more than 0". Lines that only read state, such as `x = readStock(...)`, are left out, and so is a setup line
+  that only starts machines from what *Given* already built, such as `scenario = startScenario(config)`.
   *Baseline* shows every rule, grouped as monitors, machines, scenarios and functions. *Diff against
   main* compares them with the merge-base of `HEAD` and `origin/main` (or `main`): rules added, removed, moved, or
   checking something else, and reworded rules with their old and new words marked. A rule whose function, state,

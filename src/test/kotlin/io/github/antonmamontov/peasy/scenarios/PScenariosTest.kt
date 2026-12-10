@@ -6,7 +6,7 @@ import org.junit.Test
 
 class PScenariosTest {
     @Test
-    fun `tells a test as a story, with a branch only where its cases differ`() {
+    fun `tells a test as Given, When and Then, with a branch only where its cases differ`() {
         val text = """
             |event eShip: (orderId: int, replyTo: machine);
             |event eShipped: int;
@@ -72,27 +72,90 @@ class PScenariosTest {
             |  shelf ids: add 3
             |  label: "shelf 3"
             |  ready: ready count (stock) is 2
-            |  when express
+            |  if express
             |    order 2: express order (order id 2, order total 5)
-            |  start warehouse: stock
-            |send Ship to warehouse: order id 1
-            |when express
-            |  expect Shipped
-            |    check: id is 1
-            |  pack all: order id 2
-            |  wait for: step "packing", count 1
+            |When
+            |  send Ship to warehouse: order id 1
+            |if express
+            |  Then
+            |    expect Shipped
+            |      id is 1
+            |  When
+            |    pack all: order id 2
+            |    wait for: step "packing", count 1
             |otherwise
-            |  expect Refused
-            |    check: A slow order must be refused.
-            |check: The shelf must be empty.
-            |check: order 1 total is 12
-            |check: number of shelf ids is 1
-            |never: left is more than 0
+            |  Then
+            |    expect Refused
+            |      A slow order must be refused.
+            |Then
+            |  The shelf must be empty.
+            |  order 1 total is 12
+            |  number of shelf ids is 1
+            |  never: left is more than 0
             |""".trimMargin(),
             outline(scenario),
         )
-        val send = scenario.steps.first()
+        val send = scenario.stages.first().children.first()
         assertEquals("/project/Ship.p" to text.indexOf("send warehouse"), send.path to send.offset)
+    }
+
+    @Test
+    fun `leaves out of Given a start of machines from what Given built, and keeps every other start and computation`() {
+        val text = """
+            |type Setup = (size: int);
+            |machine Packer { start state Ready { } }
+            |fun oneSetup(size: int): Setup { var setup: Setup; setup.size = size; return setup; }
+            |fun startPacker(setup: Setup): machine { return new Packer(setup); }
+            |fun packedCount(setup: Setup): int { return setup.size; }
+            |fun pack(packer: machine, caller: machine, count: int) { }
+            |machine PackScenario {
+            |  start state Run {
+            |    entry {
+            |      var setup: Setup;
+            |      var packer: machine;
+            |      var spare: machine;
+            |      var count: int;
+            |      setup = oneSetup(2);
+            |      setup.size = 3;
+            |      packer = startPacker(setup);
+            |      spare = new Packer(setup);
+            |      spare = startPacker(oneSetup(1));
+            |      count = packedCount(setup);
+            |      pack(packer, this, count);
+            |      pack(packer, this, 1);
+            |      pack(packer, this, 2);
+            |      pack(packer, this, 3);
+            |      pack(packer, this, 4);
+            |      assert count == 3, "The packer must pack 3.";
+            |      spare = new Packer(setup);
+            |    }
+            |  }
+            |}
+            |test Pack [main = PackScenario]: { PackScenario, Packer };
+            |""".trimMargin()
+
+        val scenario = extractScenarios(listOf(parseFile("/project/Pack.p", text))).single()
+
+        assertEquals(
+            """
+            |Given
+            |  one setup: size 2
+            |  size: 3
+            |  start packer: one setup (size 1)
+            |  packed count: setup
+            |When
+            |  pack: count
+            |  pack: count 1
+            |  pack: count 2
+            |  pack: count 3
+            |  pack: count 4
+            |Then
+            |  The packer must pack 3.
+            |When
+            |  start Packer: setup
+            |""".trimMargin(),
+            outline(scenario),
+        )
     }
 
     @Test
@@ -120,15 +183,16 @@ class PScenariosTest {
         assertEquals(
             """
             |Given
-            |  when mode is Fast and open
+            |  if mode is Fast and open
             |    count: 1
-            |  when mode is Slow
+            |  if mode is Slow
             |    count: 6
             |    count: 7
             |  count: 2
             |  if mode is not Fast or count is more than 2
             |    count: 5
-            |check: count is less than 6
+            |Then
+            |  count is less than 6
             |""".trimMargin(),
             outline(scenario),
         )
@@ -167,8 +231,9 @@ class PScenariosTest {
             |  copy: books
             |  while number of entries is more than 0
             |    entries: remove 0
-            |check: The balance must stay.
-            |check: number of entries is 0
+            |Then
+            |  The balance must stay.
+            |  number of entries is 0
             |""".trimMargin(),
             outline(scenario),
         )
@@ -196,6 +261,6 @@ class PScenariosTest {
         }
         if (scenario.given.isNotEmpty()) appendLine("Given")
         append(scenario.given, 1)
-        append(scenario.steps, 0)
+        append(scenario.stages, 0)
     }
 }
