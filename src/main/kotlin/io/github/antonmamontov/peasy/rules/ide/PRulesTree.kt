@@ -76,7 +76,7 @@ object PRulesTree {
     private fun scenarioNode(scenario: Scenario): RuleTreeNode {
         val children = buildList {
             if (scenario.given.isNotEmpty()) add(plain("Given", null, scenario.given.map(::lineNode)))
-            addAll(scenario.steps.map(::lineNode))
+            addAll(scenario.stages.map(::lineNode))
             if (scenario.specs.isNotEmpty()) add(plain("Specs: ${scenario.specs.joinToString(", ")}", null))
         }
         return plain(scenario.name, SourceTarget(scenario.path, scenario.offset), children)

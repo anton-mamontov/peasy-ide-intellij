@@ -43,7 +43,7 @@ class PRulesProjectTest : BasePlatformTestCase() {
         )
     }
 
-    fun testTheScenariosPanelShowsEachTestFoldedWithItsStepsReady() {
+    fun testTheScenariosPanelShowsEachTestFoldedWithItsStagesReady() {
         addFiles()
         val panel = PRulesPanel(project, PRulesMode.SCENARIOS)
         Disposer.register(testRootDisposable, panel)
@@ -59,7 +59,7 @@ class PRulesProjectTest : BasePlatformTestCase() {
         tree.expandRow(0)
 
         assertEquals(listOf("T "), folded)
-        assertEquals(listOf("T ", "check: It runs. "), rows(tree))
+        assertEquals(listOf("T ", "Then ", "It runs. "), rows(tree))
     }
 
     private fun rows(tree: Tree): List<String> =
