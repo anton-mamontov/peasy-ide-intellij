@@ -268,6 +268,7 @@ private class ScenarioWalker(
     }
 
     private fun never(assert: Int, condition: String): ScenarioLine {
+        stepped = true
         val message = rules[tokens.path to tokens.offset(assert)]?.message
         return line(ScenarioLineKind.CHECK, message ?: "never: $condition", assert)
     }
@@ -307,6 +308,7 @@ private class ScenarioWalker(
     }
 
     private fun check(position: Int, semicolon: Int): ScenarioLine {
+        stepped = true
         val message = rules[tokens.path to tokens.offset(position)]?.message
         val condition = tokens.parts(position + 1, semicolon).firstOrNull()
         val text = message ?: condition?.let { expressions.condition(it.first, it.last + 1) } ?: tokens.raw(position + 1, semicolon)

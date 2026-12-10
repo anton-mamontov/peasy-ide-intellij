@@ -100,7 +100,7 @@ class PScenariosTest {
     }
 
     @Test
-    fun `leaves out of Given a start of machines from what Given built, and keeps what it computes`() {
+    fun `leaves out of Given a start of machines from what Given built, and keeps every other start and computation`() {
         val text = """
             |type Setup = (size: int);
             |machine Packer { start state Ready { } }
@@ -125,7 +125,9 @@ class PScenariosTest {
             |      pack(packer, this, 1);
             |      pack(packer, this, 2);
             |      pack(packer, this, 3);
+            |      pack(packer, this, 4);
             |      assert count == 3, "The packer must pack 3.";
+            |      spare = new Packer(setup);
             |    }
             |  }
             |}
@@ -146,8 +148,11 @@ class PScenariosTest {
             |  pack: count 1
             |  pack: count 2
             |  pack: count 3
+            |  pack: count 4
             |Then
             |  The packer must pack 3.
+            |When
+            |  start Packer: setup
             |""".trimMargin(),
             outline(scenario),
         )
